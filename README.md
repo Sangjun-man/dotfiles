@@ -12,7 +12,9 @@ dotfiles/
 │   └── lua/
 │       ├── config/       # 에디터 옵션, autocmd
 │       └── plugins/      # 플러그인 설정
-├── tmux/.tmux.conf       # Tmux 설정
+├── tmux/
+│   ├── .tmux.conf        # Tmux 설정
+│   └── claude-panes.py   # 자동 저장, claude 세션 복원·맥락 공유
 ├── ghostty/config        # Ghostty 터미널 설정
 └── mosh/                 # Mosh 설정 및 가이드
 ```
@@ -59,8 +61,22 @@ SSH/Mosh 접속 시에도 로컬 클립보드와 연동됩니다. Ghostty, Tmux,
 - **창 전환**: `Option+1~9`
 - **세션 전환**: `Option+<` / `Option+>`
 - **Vi 모드**: 복사 모드에서 vi 키 바인딩 사용
-- **세션 복원**: `prefix + Ctrl-s` 수동 저장 / `prefix + Ctrl-r` 수동 복원 (15분마다 자동 저장됨, 자동 복원은 비활성)
-- **플러그인**: TPM, tmux-sensible, vim-tmux-navigator, tmux-resurrect, tmux-continuum
+- **세션 복원**: `prefix + Ctrl-s` 수동 저장 / `prefix + Ctrl-r` 수동 복원 (화면이 붙어 있지 않아도 5분마다 자동 저장됨, 자동 복원은 비활성)
+  - claude pane 은 저장 시점에 실제로 열려 있던 세션으로, `claude attach`·`claude agents` 로 연 세션은 attach 상태로 복원. 뜨지 않은 claude pane 이 있으면 상태줄에 표시
+  - 재부팅 등으로 tmux 가 새로 뜬 뒤의 첫 복원은 직전 서버의 마지막 배치로 한다. 새 배치를 기준으로 삼으려면 `prefix + Ctrl-s`
+  - 저장 파일은 `~/.local/share/tmux/resurrect/` 에 최근 50개와 최근 7일의 하루 마지막 1개만 유지. 이전 시점으로 복원하려면 `ln -sf <파일명> last` 후 `prefix + Ctrl-r`
+- **window 맥락 공유**: 새 pane 에서 claude 를 열거나 `/clear` 하면 같은 window 의 다른 claude 세션 요약(제목·PR·최근 요청·마지막 답변)이 주입되고, 이후에는 메시지를 보낼 때 그사이 새로 진행된 내용만 짧게 추가됨. `~/.claude/settings.json` 에 아래 훅 필요
+  ```json
+  "hooks": {
+    "SessionStart": [{ "matcher": "startup|clear", "hooks": [
+      { "type": "command", "command": "~/.dotfiles/dotfiles/tmux/claude-panes.py context --hook", "timeout": 10 }
+    ] }],
+    "UserPromptSubmit": [{ "hooks": [
+      { "type": "command", "command": "~/.dotfiles/dotfiles/tmux/claude-panes.py context --hook", "timeout": 10 }
+    ] }]
+  }
+  ```
+- **플러그인**: TPM, tmux-sensible, vim-tmux-navigator, tmux-resurrect
 
 ### Ghostty
 
